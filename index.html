@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World Capital Finder coding by Patrick</title>
+<meta name="claude:search" content="A colorful capital city finder. Type the name of a country, province or state and it shows the capital, the flag and a globe that turns to the place. Below the answer it lists the country's provinces with their capitals. Also known as a capitals lookup, geography globe or atlas.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700&display=swap">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#1c1436,#fff8ea);--bg:light-dark(#5fd3a8,#0d4a3b);--card:light-dark(#fff,#1b1533);--soft:light-dark(#1c143699,#fff8eabb);--hot:#e8175d;--sea:light-dark(#1b4fd6,#142c86);--line:light-dark(#1c1436,#fff8ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[data-r=Africa]{--bg:light-dark(#ffb52e,#6b3d00)}[data-r=Europe]{--bg:light-dark(#7cc8ff,#0f3f6b)}[data-r=Asia]{--bg:light-dark(#ff9a80,#74261a)}
+[data-r=Americas]{--bg:light-dark(#5fd3a8,#0d4a3b)}[data-r=Oceania]{--bg:light-dark(#ffd84a,#5c4800)}[data-r=Antarctica]{--bg:light-dark(#c4ecf7,#1d4957)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;transition:background .6s}
+h1,h2,h3,.cap,button,.chip b{font-family:Fredoka,"Trebuchet MS",sans-serif;font-weight:600}
+main,.more>div{max-width:1240px;margin:auto;padding:24px max(4vw,16px)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 36px;align-items:start}
+h1{margin:0 0 14px;font-size:clamp(26px,3.4vw,40px);line-height:1.05}
+h1 span{display:block;font-size:.55em;font-weight:500;margin-top:6px}
+form{position:relative;z-index:5}
+label{display:block;font-weight:700;margin-bottom:6px}
+.box{display:flex;gap:8px;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:5px}
+input{flex:1;border:0;background:none;color:inherit;font:700 18px "Nunito Sans",sans-serif;padding:0 12px;height:46px;outline:0}
+input::placeholder{color:var(--soft);font-weight:400}
+.box:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+button{font-size:16px;cursor:pointer;color:inherit;min-height:44px;border:0;border-radius:12px;padding:0 16px}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.go{background:var(--hot);color:#fff}
+#list{position:absolute;inset-inline:0;top:100%;margin:6px 0 0;padding:6px;list-style:none;background:var(--card);border:3px solid var(--line);border-radius:18px;max-height:340px;overflow:auto}
+#list[hidden]{display:none}
+#list li{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;cursor:pointer;min-height:44px}
+#list li[aria-selected=true]{background:var(--bg)}
+#list .fl{width:32px;border-radius:4px}#list small{font-size:14px;margin-left:auto;text-align:right;color:var(--soft)}#list [aria-selected=true] small{color:inherit}
+#say{margin:10px 0 0;font-weight:700}#say:empty{display:none}
+#ans{margin-top:18px}
+.top{display:flex;align-items:center;gap:16px}
+.fl{display:block;flex:none;aspect-ratio:4/3;background:url(data:image/webp;base64,{{flags.webp}}) 0 0/1600% 1600%}.fl[hidden]{display:none}
+#flag{width:92px;background-origin:content-box;border-radius:8px;border:3px solid var(--line)}
+.top p{margin:0;font-size:19px;line-height:1.3}
+.cap{margin:8px 0 0;font-size:clamp(40px,6vw,76px);line-height:1;overflow-wrap:break-word;text-wrap:balance}
+.cap.long{font-size:clamp(30px,4vw,48px)}
+#note{margin:14px 0 0;max-width:56ch}#note:empty{display:none}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;margin:16px 0 0}dt{color:inherit}dd{margin:0;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.b{background:var(--card);border:3px solid var(--line)}
+.globe{position:relative;width:min(100%,560px);margin:auto;aspect-ratio:1}
+canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y;border-radius:50%}
+canvas:active{cursor:grabbing}
+.zoom{position:absolute;right:0;bottom:0;display:flex;gap:6px}.zoom button{width:46px;padding:0;font-size:22px}
+.more{background:var(--card)}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:8px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
+.chip{background:var(--c);color:#1c1436;text-align:left;padding:10px 14px;line-height:1.25;border-radius:14px;font-family:"Nunito Sans",sans-serif;font-weight:400;overflow-wrap:anywhere}
+.chip b{display:block;font-size:19px}.chip[aria-pressed=true]{outline:4px solid var(--hot);outline-offset:1px}
+#cov{display:flex;flex-wrap:wrap;gap:8px}#cov button{display:flex;align-items:center;gap:8px;background:none;border:2px solid var(--line);font-size:15px;padding:0 12px}#cov .fl{width:26px;border-radius:3px}
+.src{font-size:14px;color:var(--soft);margin:28px 0 8px;max-width:75ch}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr);padding-top:16px}.globe{width:min(100%,380px)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.go{padding:0 14px}#flag{width:72px}}
+@media(prefers-reduced-motion:reduce){body{transition:none}}
+</style></head>
+<body data-r="Americas">
+<main>
+<div>
+<h1>World Capital Finder <span>coding by Patrick</span></h1>
+<form id="f" autocomplete="off">
+<label for="q">Enter a country, province or state</label>
+<div class="box"><input id="q" type="text" placeholder="Try Japan, Ontario or Bavaria" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list" spellcheck="false" enterkeyhint="search"><button class="go">Find capital</button></div>
+<ul id="list" role="listbox" aria-label="Matching places" hidden></ul>
+</form>
+<p id="say" role="status"></p>
+<section id="ans" aria-live="polite">
+<div class="top"><i class="fl" id="flag" role="img" hidden></i><p id="lead">Loading the atlas…</p></div>
+<p class="cap" id="cap"></p>
+<p id="note"></p>
+<dl id="facts"></dl>
+<div class="row"><button class="b" id="rand" type="button">Surprise me</button><button class="b" id="up" type="button" hidden></button></div>
+</section>
+</div>
+<div class="globe"><canvas id="g" role="img" aria-label="Globe showing the capital"></canvas><div class="zoom"><button class="b" id="zi" type="button" aria-label="Zoom in">+</button><button class="b" id="zo" type="button" aria-label="Zoom out">−</button></div></div>
+</main>
+<section class="more"><div>
+<div id="pv"><h2 id="ph"></h2><div class="grid" id="pg"></div></div>
+<h2 id="ch" style="margin-top:36px"></h2><div id="cov"></div>
+<p class="src">Capitals checked December 2026. Data from world-countries (ODbL), GeoNames (CC BY 4.0) and Natural Earth, with corrections by hand. Borders and names on the globe are simplified and take no position on disputes.</p>
+</div></section>
+<script>{{d3.min.js}}</script>
+<script>{{topojson-client.min.js}}</script>
+<script type="application/json" id="places.json">{{places.json}}</script>
+<script type="application/json" id="world-110m.json">{{world-110m.json}}</script>
+<script type="application/json" id="world-50m.json">{{world-50m.json}}</script>
+<script type="module">
+const $=i=>document.getElementById(i),COL=['#ffd84a','#ff9a80','#7fe0b8','#ffb52e','#d5b8ff','#9adcff'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ø/g,'o').replace(/ł/g,'l').replace(/ı/g,'i').replace(/ß/g,'ss').replace(/æ/g,'ae').replace(/đ/g,'d').replace(/&/g,' and ').replace(/['’‘ʻ.]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/^the /,'').replace(/\bst\b/g,'saint');
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+const THE=new Set('us gb ae nl ph bs gm mv mh km cf do cg sb fo ck ky fk tc vg vi cc mp tf pn'.split(' ')),the=c=>(THE.has(c.id)?'the ':'')+c.n;
+// flags.webp is a 16 x 16 sheet of flags in the order of places.json's countries
+const spot=id=>{const i=byId[id].i;return`${i%16*100/15}% ${(i>>4)*100/15}%`},flag=id=>`<i class="fl" style="background-position:${spot(id)}"></i>`;
+let all=[],byId={},prov={},cur=null,opts=[],act=-1;
+
+/* ---- search ---- */
+function dist(a,b,max){
+  if(Math.abs(a.length-b.length)>max)return 99;
+  let p2,p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const r=[i];
+    for(let j=1;j<=b.length;j++){r[j]=Math.min(p[j]+1,r[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])r[j]=Math.min(r[j],p2[j-2]+1)}
+    p2=p;p=r}
+  return p[b.length]}
+// lower score is a better match; under 2 is an exact name, 8 and up is a guess at a misspelling
+function score(p,q){
+  if(p.key===q)return 0;
+  if(p.alt.includes(q))return 1;
+  if(q.length>1&&p.key.startsWith(q))return 2;
+  if(q.length>1&&p.key.includes(' '+q))return 3;
+  if(q.length>2&&p.alt.some(a=>a.startsWith(q)))return 4;
+  if(p.ck.includes(q))return 5;
+  if(q.length>2&&p.ck.some(c=>c.startsWith(q)))return 6;
+  if(q.length>2&&p.key.includes(q))return 7;
+  if(q.length<4)return 99;
+  const m=q.length<6?1:q.length<10?2:3,d=Math.min(dist(q,p.key,m),...p.alt.map(a=>dist(q,a,m)+.5));
+  return d<=m+.5?8+d:99}
+const search=s=>{const q=norm(s);if(!q)return[];
+  const r=all.map(p=>({p,s:score(p,q)})).filter(x=>x.s<99).sort((a,b)=>a.s-b.s||!!a.p.of-!!b.p.of||a.p.key.length-b.p.key.length||a.p.n.localeCompare(b.p.n));
+  return r[0]?.s<8?r.filter(x=>x.s<8):r};
+
+/* ---- answer ---- */
+const where=p=>p.of?`${p.k}, ${p.of.n}`:p.k;
+function show(p,msg=''){
+  cur=p;const c=p.of||p;
+  document.body.dataset.r=c.r;$('say').textContent=msg;close();
+  $('flag').hidden=false;$('flag').style.backgroundPosition=spot(c.id);$('flag').setAttribute('aria-label','Flag of '+c.n);
+  const name=p.of?`${p.n}, ${the(c)},`:the(p),no=!p.c.length;
+  $('lead').textContent=no?p.n:p.c.length>1?`The capitals of ${name} are`:`The capital of ${name} is`;
+  const t=no?'No capital':list(p.c);$('cap').textContent=t;$('cap').classList.toggle('long',t.length>16);
+  $('note').textContent=p.t||'';
+  const f=p.of?[['Type',p.k],['Country',c.n]]:[['Type',p.k],['Region',c.s||c.r],['Languages',list(c.l)],['Currency',list(c.$)]];
+  $('facts').innerHTML=f.filter(x=>x[1]).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('');
+  $('up').hidden=!p.of;if(p.of)$('up').textContent='Go to '+the(c);
+  const P=prov[c.id];$('pv').hidden=!P;
+  if(P){const n=P.items.length;$('ph').textContent=`${c.n}: ${n} ${P.p} and their capitals`;
+    $('pg').innerHTML=P.items.map((x,i)=>`<button class="chip" type="button" data-i="${i}" aria-pressed="${x===p}" style="--c:${COL[i%6]}">${esc(x.n)}<b>${esc(x.c[0])}</b></button>`).join('')}
+  $('g').setAttribute('aria-label',no?'Globe showing '+p.n:`Globe showing ${t} in ${c.n}`);
+  try{localStorage.capitalLast=p.key+'|'+c.id}catch{}
+  fly(p)}
+function submit(){
+  const v=$('q').value.trim();if(!v){$('say').textContent='Type the name of a place first.';$('q').focus();return}
+  const r=opts.length&&act>=0?[{p:opts[act],s:0}]:search(v);
+  if(!r.length){close();$('say').textContent=`No place called “${v}” was found. Check the spelling or try the country's English name.`;return}
+  const{p,s}=r[0],twin=s<2&&act<0?r.find((x,i)=>i&&x.s<2):null;
+  show(p,s>=8?`No exact match for “${v}”. Showing the closest, ${p.n}.`:s==5||s==6?`${p.c.find(c=>norm(c).startsWith(norm(v)))||p.c[0]} is a capital city. Here is its place.`:twin?`There is also ${twin.p.n} (${where(twin.p)}). Pick it from the list as you type.`:'');
+  $('q').value=p.n}
+
+/* ---- suggestion list ---- */
+function close(){$('list').hidden=true;opts=[];act=-1;$('q').setAttribute('aria-expanded','false');$('q').removeAttribute('aria-activedescendant')}
+function suggest(){
+  const r=search($('q').value).slice(0,8);act=-1;opts=r.map(x=>x.p);
+  if(!r.length)return close();
+  $('list').innerHTML=r.map(({p,s},i)=>`<li role="option" id="o${i}" aria-selected="false">${flag((p.of||p).id)}${esc(p.n)}<small>${esc(s==5||s==6?'capital: '+list(p.c):where(p))}</small></li>`).join('');
+  $('list').hidden=false;$('q').setAttribute('aria-expanded','true')}
+function mark(i){act=(i+opts.length)%opts.length;[...$('list').children].forEach((l,j)=>l.setAttribute('aria-selected',j===act));$('list').children[act].scrollIntoView({block:'nearest'});$('q').setAttribute('aria-activedescendant','o'+act)}
+const choose=p=>{show(p);$('q').value=p.n};
+$('q').addEventListener('input',suggest);
+$('q').addEventListener('focus',e=>e.target.select());
+$('q').addEventListener('blur',close);
+$('q').addEventListener('keydown',e=>{
+  if(e.key==='Escape')close();
+  if((e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();if(!opts.length)suggest();if(opts.length)mark(e.key==='ArrowDown'?act+1:act<0?-1:act-1)}});
+$('list').addEventListener('pointerdown',e=>e.preventDefault());
+$('list').addEventListener('click',e=>{const l=e.target.closest('li');if(l)choose(opts[+l.id.slice(1)])});
+$('f').addEventListener('submit',e=>{e.preventDefault();if(all.length)submit()});
+$('rand').addEventListener('click',()=>{const a=all.filter(p=>!p.of&&p.k==='Country'&&p!==cur);if(a.length)choose(a[Math.random()*a.length|0])});
+$('up').addEventListener('click',()=>choose(cur.of));
+$('pg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.i;choose(prov[(cur.of||cur).id].items[i]);$('pg').children[i].focus({preventScroll:true});scrollTo({top:0,behavior:still()?'auto':'smooth'})});
+$('cov').addEventListener('click',e=>{const b=e.target.closest('button');if(b){choose(byId[b.dataset.c]);scrollTo({top:0,behavior:still()?'auto':'smooth'})}});
+
+/* ---- globe ---- */
+const cv=$('g'),cx=cv.getContext('2d'),still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const proj=d3.geoOrthographic().clipAngle(90).precision(.4),path=d3.geoPath(proj,cx),grat=d3.geoGraticule10();
+let lo=[],hi=[],rot=[80,-30],zoom=1,moving=false,raf=0,S=0;
+function shapes(t){const g=t.objects.countries.geometries,nb=topojson.neighbors(g),k=[];
+  return topojson.feature(t,t.objects.countries).features.map((f,i)=>{const used=new Set(nb[i].map(j=>k[j])),o=[0,1,2,3,4,5].map(c=>(c+i)%6);k[i]=o.find(c=>!used.has(c))??0;f.col=COL[k[i]];f.key=f.id||f.properties.name;return f})}
+const isCur=f=>cur&&(cur.of||cur).m&&(cur.of||cur).m===f.key;
+function draw(){
+  if(!S)return;const dpr=Math.min(devicePixelRatio||1,2),R=S/2-4,cs=getComputedStyle(cv),ink='#1c1436';
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,S,S);cx.save();
+  cx.beginPath();cx.arc(S/2,S/2,R,0,7);cx.clip();
+  const sea=cx.createRadialGradient(S*.36,S*.3,S*.05,S/2,S/2,R*1.05);sea.addColorStop(0,'#3f86ff');sea.addColorStop(1,'#1637a8');cx.fillStyle=sea;cx.fillRect(0,0,S,S);
+  proj.translate([S/2,S/2]).scale(R*zoom).rotate(rot);
+  cx.beginPath();path(grat);cx.strokeStyle='#ffffff2e';cx.lineWidth=1;cx.stroke();
+  const F=moving||!hi.length?lo:hi;cx.lineJoin='round';cx.strokeStyle=ink;cx.lineWidth=.8;
+  for(const f of F){cx.beginPath();path(f);cx.fillStyle=f.col;cx.fill();cx.stroke()}
+  const s=F.find(isCur);if(s){cx.beginPath();path(s);cx.fillStyle='#e8175d';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke()}
+  const sh=cx.createRadialGradient(S*.38,S*.32,R*.55,S/2,S/2,R);sh.addColorStop(0,'#1c143600');sh.addColorStop(1,'#1c143655');cx.fillStyle=sh;cx.fillRect(0,0,S,S);
+  if(cur)pin(cur,cs.fontFamily,ink);
+  cx.restore();cx.beginPath();cx.arc(S/2,S/2,R,0,7);cx.strokeStyle=getComputedStyle(document.body).color;cx.lineWidth=4;cx.stroke()}
+function pin(p){
+  const c=[-rot[0],-rot[1]];if(d3.geoDistance(p.xy,c)>1.5)return;
+  const[x,y]=proj(p.xy);
+  if(p.c.length){cx.beginPath();cx.moveTo(x,y);cx.bezierCurveTo(x-5,y-12,x-15,y-18,x-15,y-29);cx.arc(x,y-29,15,Math.PI,0);cx.bezierCurveTo(x+15,y-18,x+5,y-12,x,y);cx.fillStyle='#fff';cx.fill();cx.strokeStyle='#1c1436';cx.lineWidth=2.5;cx.stroke();
+    cx.beginPath();cx.arc(x,y-29,6,0,7);cx.fillStyle='#e8175d';cx.fill()}
+  if(moving)return;
+  const t=p.c.length?p.pin:p.n;cx.font='600 17px Fredoka, sans-serif';const w=cx.measureText(t).width+22,h=30,ty=y+10;
+  cx.beginPath();cx.roundRect(x-w/2,ty,w,h,15);cx.fillStyle='#1c1436';cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,x,ty+h/2+1)}
+const redraw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
+function goalZoom(p){const c=p.of||p,f=(hi.length?hi:lo).find(x=>x.key===c.m);if(!f)return 5;
+  const a=Math.sqrt(d3.geoArea(f)),z=Math.max(1.15,Math.min(7,.62/a));return p.of?Math.min(8,z*1.5):z}
+let anim=0;
+function fly(p){
+  const to=[-p.xy[0],-p.xy[1]],z1=goalZoom(p),z0=zoom,a=[-rot[0],-rot[1]],ip=d3.geoInterpolate(a,p.xy),d=d3.geoDistance(a,p.xy);
+  cancelAnimationFrame(anim);
+  if(still()||!lo.length||document.hidden){rot=to;zoom=z1;moving=false;redraw();return}
+  const T=700+d*350,t0=performance.now();moving=true;
+  const step=now=>{const t=Math.min(1,Math.max(0,(now-t0)/T)),e=d3.easeCubicInOut(t),q=ip(e);rot=[-q[0],-q[1]];
+    zoom=Math.exp(Math.log(z0)*(1-e)+Math.log(z1)*e)*(1-Math.min(.45,d*.4)*Math.sin(Math.PI*e));
+    zoom=Math.max(.98,zoom);if(t===1){rot=to;zoom=z1;moving=false}draw();if(t<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step)}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{cancelAnimationFrame(anim);moving=false;drag={x:e.clientX,y:e.clientY,r:[...rot],m:0};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m=Math.max(drag.m,Math.hypot(dx,dy));if(drag.m<5)return;
+  const k=115/(S/2*zoom)*.5;moving=true;rot=[drag.r[0]+dx*k,Math.max(-90,Math.min(90,drag.r[1]-dy*k))];redraw()});
+cv.addEventListener('pointerup',e=>{if(!drag)return;const tap=drag.m<5;drag=null;moving=false;
+  if(tap){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;if(Math.hypot(x-S/2,y-S/2)<S/2-4){const ll=proj.invert([x,y]),f=(hi.length?hi:lo).find(f=>d3.geoContains(f,ll)),c=f&&all.find(p=>!p.of&&p.m===f.key);if(c)return choose(c)}}
+  redraw()});
+cv.addEventListener('pointercancel',()=>{drag=null;moving=false;redraw()});
+const zb=k=>{cancelAnimationFrame(anim);moving=false;zoom=Math.max(1,Math.min(14,zoom*k));redraw()};
+$('zi').addEventListener('click',()=>zb(1.5));$('zo').addEventListener('click',()=>zb(1/1.5));
+const sizeWatch=new ResizeObserver(()=>{S=cv.clientWidth;const d=Math.min(devicePixelRatio||1,2);cv.width=cv.height=Math.round(S*d);draw()});sizeWatch.observe(cv);
+const themeWatch=new MutationObserver(redraw);themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',redraw);
+document.fonts?.load('600 17px Fredoka').then(redraw,()=>{});
+
+/* ---- start ---- */
+// app.py puts each data file in the page, in a script tag that has the file's name as its id
+const get=async u=>JSON.parse($(u).textContent);
+async function start(kept){
+  try{
+    const[d,w]=await Promise.all([get('places.json'),get('world-110m.json')]);
+    for(const[i,c]of d.countries.entries()){c.i=i;c.key=norm(c.n);c.alt=[...new Set(c.a.map(norm))].filter(a=>a&&a!==c.key);c.ck=c.c.map(norm);c.pin=c.c[0];byId[c.id]=c;all.push(c)}
+    for(const[id,P]of Object.entries(d.provinces)){
+      P.items=P.l.map(([n,c,x,y,t,k])=>{const key=norm(n),short=key.replace(/ (region|oblast|krai|province|city|republic)$/,'');
+        return{id,n,c:[c],pin:c.split(/ and | \(/)[0],xy:[x,y],t,k:k||P.s,of:byId[id],key,alt:short!==key?[short]:[],ck:c.split(/ and | \(/).map(s=>norm(s))}});
+      prov[id]=P;all.push(...P.items)}
+    lo=shapes(w);
+    const cs=Object.keys(prov).map(i=>byId[i]).sort((a,b)=>a.n.localeCompare(b.n));
+    $('ch').textContent=`Explore provinces and states in ${cs.length} countries`;
+    $('cov').innerHTML=cs.map(c=>`<button type="button" data-c="${c.id}">${flag(c.id)}${esc(c.n)}</button>`).join('');
+    let last=kept?.at;try{last??=localStorage.capitalLast}catch{}
+    const[k,i]=(last||'').split('|');
+    show(all.find(p=>p.key===k&&(p.of||p).id===i)||byId.ca);
+    if(kept?.q)$('q').value=kept.q;
+    get('world-50m.json').then(t=>{hi=shapes(t);if(!moving&&cur){zoom=goalZoom(cur)}redraw()}).catch(()=>{});
+  }catch(e){console.error(e);$('lead').textContent='The atlas could not be loaded. Reload the page to try again.'}}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({q:$('q').value,at:cur?cur.key+'|'+(cur.of||cur).id:null}));
+hot?.ready?hot.ready(start):start(hot?.data);
+</script>
+</body></html>
