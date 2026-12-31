@@ -131,7 +131,7 @@ function show(p,msg=''){
   $('lead').textContent=no?p.n:p.c.length>1?`The capitals of ${name} are`:`The capital of ${name} is`;
   const t=no?'No capital':list(p.c);$('cap').textContent=t;$('cap').classList.toggle('long',t.length>16);
   $('note').textContent=p.t||'';
-  const f=p.of?[['Type',p.k],['Country',c.n]]:[['Type',p.k],['Region',c.s||c.r],['Languages',list(c.l)],['Currency',list(c.$)]];
+  const f=p.of?[['Type',p.k],['Country',c.n]]:[['Type',p.k],['Region',c.s||c.r],[p.k==='Country'?'Nationality':'People',c.d],['Languages',list(c.l)],['Currency',list(c.$)]];
   $('facts').innerHTML=f.filter(x=>x[1]).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('');
   $('up').hidden=!p.of;if(p.of)$('up').textContent='Go to '+the(c);
   const P=prov[c.id];$('pv').hidden=!P;

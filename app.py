@@ -16,8 +16,11 @@ st.set_page_config(
 
 
 @st.cache_data
-def build_page() -> str:
-    """Return index.html with each {{file name}} replaced by that file's contents."""
+def build_page(version: tuple) -> str:
+    """Return index.html with each {{file name}} replaced by that file's contents.
+
+    The page is built once and kept until version changes.
+    """
 
     def contents(match: re.Match) -> str:
         path = HERE / match[1]
@@ -28,6 +31,9 @@ def build_page() -> str:
     html = (HERE / "index.html").read_text(encoding="utf-8")
     return re.sub(r"\{\{([\w.-]+)\}\}", contents, html)
 
+
+# When a file is edited, its time changes, and the page is built again.
+version = tuple(sorted((p.name, p.stat().st_mtime_ns) for p in HERE.iterdir() if p.is_file()))
 
 # Let the app fill the whole browser window instead of Streamlit's narrow column.
 st.html(
@@ -41,4 +47,4 @@ st.html(
     </style>"""
 )
 
-st.iframe(build_page(), height=900, alt="World Capital Finder")
+st.iframe(build_page(version), height=900, alt="World Capital Finder")

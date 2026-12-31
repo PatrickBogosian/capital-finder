@@ -1,6 +1,6 @@
 # World Capital Finder
 
-Coding by Patrick. Type a country, province or state and see its capital, its flag and its place on a globe.
+Coding by Patrick. Type a country, province or state and see its capital, its flag and its place on a globe. Countries also show their nationality.
 
 ## Run it on your computer
 
@@ -14,7 +14,7 @@ streamlit run app.py
 - `app.py` is the Streamlit app. Streamlit Community Cloud starts this file.
 - `requirements.txt` lists the Python package to install.
 - `index.html` is the page: the search, the answers and the globe.
-- `places.json` holds the countries, provinces and capitals.
+- `places.json` holds the countries, provinces, capitals and nationalities.
 - `flags.webp` holds the flags.
 - `world-110m.json` and `world-50m.json` hold the map.
 - `d3.min.js` and `topojson-client.min.js` draw the globe.
